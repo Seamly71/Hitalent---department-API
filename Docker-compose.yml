@@ -1,0 +1,15 @@
+volumes:
+  postgres_data:
+
+services:
+  db:
+    image: postgres:18.0
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+  backend:
+    build: ./department_api/
+    env_file: .env
+    depends_on:
+      - db

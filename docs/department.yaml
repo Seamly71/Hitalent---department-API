@@ -1,0 +1,251 @@
+openapi: "3.1.0"
+info:
+  title: API Подразделений
+  version: "1.0"
+servers:
+  - url: http://localhost/api/v1/
+paths:
+  /departments/:
+    post:
+      description: Создать подразделение.
+      tags:
+        - Подразделения
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDepartment'
+      responses:
+        '200':
+          description: Подразделение создано.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+  /departments/{id}/employees/:
+    post:
+      description: Создать сотрудника.
+      tags:
+        - Сотрудники
+      parameters:
+        - $ref: '#/components/parameters/department_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmployee'
+      responses:
+        '200':
+          description: Сотрудник создан.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+  /departments/{id}/:
+    get:
+      description: Получить подразделение.
+      tags:
+        - Подразделения
+      parameters:
+        - $ref: '#/components/parameters/department_id'
+        - $ref: '#/components/parameters/depth'
+        - $ref: '#/components/parameters/include_employees'
+      responses:
+        '200':
+          description: Подразделение найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentJoined'
+    patch:
+      description: Редактировать подразделение.
+      tags:
+        - Подразделения
+      parameters:
+        - $ref: '#/components/parameters/department_id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDepartment'
+      responses:
+        '200':
+          description: Подразделение создано.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+    delete:
+      description: Удалить подразделение.
+      tags:
+        - Подразделения
+      parameters:
+        - $ref: '#/components/parameters/department_id'
+        - $ref: '#/components/parameters/deletion_mode'
+        - $ref: '#/components/parameters/reassign_to_department_id'
+      responses:
+        '204':
+          description: Подразделение удалено
+components:
+  schemas:
+    CreateDepartment:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Название подразделения.
+          example: Бухгалтерский учет
+        parent_id:
+          type: integer
+          description: Id вышестоящего подразделения.
+          example: 1
+      required:
+        - name
+    Department:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Id подразделения.
+          example: 2
+        name:
+          type: string
+          description: Название подразделения.
+          example: Бухгалтерский учет
+        parent_id:
+          type: integer
+          description: Id вышестоящего подразделения.
+          example: 1
+        created_at:
+          type: string
+          format: date-time
+          description: Время создания
+          example: "2019-07-14T11:32:22Z"
+      required:
+        - id
+        - name
+        - parent_id
+        - created_at
+    CreateEmployee:
+      type: object
+      properties:
+        full_name:
+          type: string
+          description: Полное имя сотрудника.
+          example: Иванов Иван Ивановыч
+        position:
+          type: string
+          description: Должность сотрудника.
+          example: Бухгалтер
+        hired_at:
+          type: string
+          format: date
+          description: Дата найма.
+          example: "2019-07-14T11:32:22Z"
+      required:
+        - full_name
+        - position
+    Employee:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Id сотрудника.
+          example: 1
+        department_id:
+          type: integer
+          description: Id подразделения.
+          example: 2
+        full_name:
+          type: string
+          description: Полное имя сотрудника.
+          example: Иванов Иван Иванович
+        position:
+          type: string
+          description: Должность сотрудника.
+          example: Бухгалтер
+        hired_at:
+          type: string
+          format: date
+          description: Дата найма.
+          example: "2019-07-14T11:32:22Z"
+        created_at:
+          type: string
+          format: date-time
+          description: Время создания
+          example: "2019-07-14T11:32:22Z"
+    DepartmentJoined:
+      type: object
+      properties:
+        department:
+          type: string
+          description: Название подразделения.
+          example: Бухгалтерский учет
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepartmentJoinedNoChildren'
+      required:
+        - department
+        - children
+    DepartmentJoinedNoChildren:
+      type: object
+      properties:
+        department:
+          type: string
+          description: Название подразделения.
+          example: Бухгалтерский учет
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
+        children:
+          type: array
+      required:
+        - department
+        - children
+  parameters:
+    department_id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    depth:
+      description: Глубина рекурсивного поиска подчиненных отделений.
+      name: depth
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 1
+        maximum: 5
+        minimum: 0
+    include_employees:
+      description: Нужно ли включать сотрудников в возвращаемую выборку.
+      name: include_employees
+      in: query
+      required: false
+      schema:
+        type: boolean
+        default: true
+    deletion_mode:
+      description: cascade - для рекурсивного удаления всех дочерних отделений их сотрудников. reassign - для перевода всех сотрудников в отдел reassign_to_department_id.
+      name: mode
+      in: query
+      required: true
+      schema:
+        type: string
+    reassign_to_department_id:
+      description: Id отдела куда перевести всех сотрудников.
+      name: reassign_to_department_id
+      in: query
+      required: false
+      schema:
+        type: integer
